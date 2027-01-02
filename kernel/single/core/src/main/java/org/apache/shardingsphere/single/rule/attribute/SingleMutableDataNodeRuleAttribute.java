@@ -57,7 +57,7 @@ public final class SingleMutableDataNodeRuleAttribute implements MutableDataNode
     
     @Override
     public ShardingSphereRule copyRuleAndPut(final String dataSourceName, final String schemaName, final String tableName) {
-        return singleRule.copyAndPut(dataSourceName, schemaName, tableName);
+        return dataSourceNames.contains(dataSourceName) ? singleRule.copyAndPut(dataSourceName, schemaName, tableName) : singleRule;
     }
     
     @Override
@@ -95,8 +95,13 @@ public final class SingleMutableDataNodeRuleAttribute implements MutableDataNode
     
     @Override
     public void remove(final Collection<String> schemaNames, final String tableName) {
+        int originalSize = singleTableDataNodes.size();
         for (String each : findMatchedTableKeys(tableName)) {
             removeTableDataNodes(schemaNames, each);
+        }
+        Collection<String> logicTableNames = tableMapperRuleAttribute.getLogicTableNames();
+        if (singleTableDataNodes.size() < originalSize && logicTableNames.size() < singleTableDataNodes.size()) {
+            logicTableNames.addAll(findMatchedTableKeys(tableName));
         }
     }
     

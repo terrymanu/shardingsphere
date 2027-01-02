@@ -191,6 +191,17 @@ class RuleMetaDataTest {
     }
     
     @Test
+    void assertCopyAndPutDataNodeWhenExactSchemaExistsOnAnotherDataSource() {
+        DataNodeRuleAttribute dataNodes = mock(DataNodeRuleAttribute.class);
+        when(dataNodes.isDataNodeTableNameLoadedFromStorage()).thenReturn(true);
+        when(dataNodes.getAllDataNodes()).thenReturn(Collections.singletonMap("foo_tbl", Arrays.asList(new DataNode("foo_ds.Foo_Schema.foo_tbl"), new DataNode("bar_ds.foo_schema.foo_tbl"))));
+        ShardingSphereRule rule = mock(ShardingSphereRule.class);
+        when(rule.getAttributes()).thenReturn(new RuleAttributes(mock(MutableDataNodeRuleAttribute.class), dataNodes));
+        RuleMetaData original = new RuleMetaData(Collections.singleton(rule));
+        assertThat(original.copyAndPutDataNode("foo_ds", "foo_schema", "foo_tbl"), sameInstance(original));
+    }
+    
+    @Test
     void assertCopyAndRemoveDataNode() {
         MutableDataNodeRuleAttribute attribute = mock(MutableDataNodeRuleAttribute.class);
         ShardingSphereRule mutableRule = mock(ShardingSphereRule.class);

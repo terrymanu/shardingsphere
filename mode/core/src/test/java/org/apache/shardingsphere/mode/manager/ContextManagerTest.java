@@ -316,6 +316,17 @@ class ContextManagerTest {
     }
     
     @Test
+    void assertReloadTableWithCaseInsensitiveIdentifier() {
+        PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
+        setPersistServiceFacade(persistServiceFacade);
+        try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
+            contextManager.reloadTable(database, "foo_schema", new IdentifierValue("FOO_TBL"));
+            schemaBuilderMock.verify(() -> GenericSchemaBuilder.build(eq(Collections.singleton("foo_tbl")), eq(databaseType), any(GenericSchemaBuilderMaterial.class)));
+        }
+        verify(persistServiceFacade.getModeFacade().getMetaDataManagerService()).dropTables(database, "foo_schema", Collections.singleton("foo_tbl"));
+    }
+    
+    @Test
     void assertReloadTableWithDataSourceName() {
         PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
         setPersistServiceFacade(persistServiceFacade);

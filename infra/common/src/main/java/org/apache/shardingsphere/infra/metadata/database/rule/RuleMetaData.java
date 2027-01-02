@@ -71,14 +71,28 @@ public final class RuleMetaData {
         boolean changed = false;
         for (ShardingSphereRule each : rules) {
             Optional<MutableDataNodeRuleAttribute> attribute = each.getAttributes().findAttribute(MutableDataNodeRuleAttribute.class);
-            if (attribute.isPresent() && !attribute.get().findTableDataNode(schemaName, tableName).isPresent()) {
-                copiedRules.add(attribute.get().copyRuleAndPut(dataSourceName, schemaName, tableName));
-                changed = true;
+            if (attribute.isPresent() && !containsDataNode(each, attribute.get(), schemaName, tableName)) {
+                ShardingSphereRule copiedRule = attribute.get().copyRuleAndPut(dataSourceName, schemaName, tableName);
+                copiedRules.add(copiedRule);
+                changed |= copiedRule != each;
             } else {
                 copiedRules.add(each);
             }
         }
         return changed ? new RuleMetaData(copiedRules) : this;
+    }
+    
+    private boolean containsDataNode(final ShardingSphereRule rule, final MutableDataNodeRuleAttribute mutableAttribute, final String schemaName, final String tableName) {
+        Optional<DataNodeRuleAttribute> attribute = rule.getAttributes().findAttribute(DataNodeRuleAttribute.class).filter(DataNodeRuleAttribute::isDataNodeTableNameLoadedFromStorage);
+        if (!attribute.isPresent()) {
+            return mutableAttribute.findTableDataNode(schemaName, tableName).isPresent();
+        }
+        for (DataNode each : attribute.get().getAllDataNodes().getOrDefault(tableName, Collections.emptyList())) {
+            if (schemaName.equals(each.getSchemaName())) {
+                return true;
+            }
+        }
+        return false;
     }
     
     /**
@@ -93,7 +107,7 @@ public final class RuleMetaData {
         boolean changed = false;
         for (ShardingSphereRule each : rules) {
             Optional<MutableDataNodeRuleAttribute> attribute = each.getAttributes().findAttribute(MutableDataNodeRuleAttribute.class);
-            if (attribute.isPresent() && attribute.get().findTableDataNode(schemaName, tableName).isPresent()) {
+            if (attribute.isPresent() && containsDataNode(each, attribute.get(), schemaName, tableName)) {
                 copiedRules.add(attribute.get().copyRuleAndRemove(schemaName, tableName));
                 changed = true;
             } else {
